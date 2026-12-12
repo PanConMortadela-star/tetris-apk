@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="fondo" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#141b33"/>
+      <stop offset="1" stop-color="#05070f"/>
+    </linearGradient>
+    <filter id="neon" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="10" result="b"/>
+      <feMerge>
+        <feMergeNode in="b"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- Fondo oscuro consola -->
+  <rect width="512" height="512" rx="96" fill="url(#fondo)"/>
+
+  <!-- Retícula neón sutil -->
+  <g stroke="#00e5ff" stroke-opacity="0.08" stroke-width="3">
+    <path d="M0,128H512M0,256H512M0,384H512M128,0V512M256,0V512M384,0V512"/>
+  </g>
+
+  <!-- Halo del mando -->
+  <g filter="url(#neon)">
+    <!-- Cuerpo del mando -->
+    <path d="M180,185 H332 Q388,185 388,241 V271 Q388,327 332,327 H180 Q124,327 124,271 V241 Q124,185 180,185 Z"
+          fill="#0d1226" stroke="#00f0ff" stroke-width="10"/>
+    <!-- Cruz direccional -->
+    <path d="M172,212 h28 v33 h33 v28 h-33 v33 h-28 v-33 h-33 v-28 h33 z"
+          fill="#ff2ea6"/>
+    <!-- Botón A -->
+    <circle cx="312" cy="236" r="19" fill="#ffe600"/>
+    <!-- Botón B -->
+    <circle cx="338" cy="274" r="19" fill="#00ff9d"/>
+  </g>
+
+  <!-- Línea de energía neón -->
+  <path d="M160,352 H352" stroke="#00f0ff" stroke-width="8" stroke-linecap="round" stroke-opacity="0.85" filter="url(#neon)"/>
+  <circle cx="140" cy="352" r="7" fill="#ff2ea6" filter="url(#neon)"/>
+  <circle cx="372" cy="352" r="7" fill="#ffe600" filter="url(#neon)"/>
+</svg>

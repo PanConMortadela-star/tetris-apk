@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Snake Neón</title>
+<style>
+  html,body{height:100dvh;margin:0;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+  body{display:flex;flex-direction:column;justify-content:space-between;
+       padding-top:max(env(safe-area-inset-top),24px);
+       padding-bottom:max(env(safe-area-inset-bottom),16px);
+       background:#05070f;color:#e8ecff;font-family:system-ui,sans-serif}
+  #barraSup{flex:0 0 auto;display:flex;justify-content:space-between;align-items:center;padding:6px 10px}
+  #barraSup a{color:#00f0ff;text-decoration:none;border:1px solid #00f0ff55;border-radius:10px;padding:6px 12px}
+  #stats{font-size:14px;color:#9aa4c8}
+  #stats b{color:#00ff9d}
+  #zonaCanvas{flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center;padding:8px}
+  #canvas{background:#0d1226;border-radius:12px;box-shadow:0 0 18px #00f0ff33;touch-action:none}
+  #barraInf{flex:0 0 auto;display:flex;flex-direction:row;flex-wrap:nowrap;gap:10px;justify-content:center;padding:8px}
+  #barraInf button{min-width:64px;min-height:56px;font-size:24px;color:#00f0ff;background:#0d1226;
+    border:1px solid #00f0ff55;border-radius:14px;touch-action:manipulation}
+  #barraInf button:active{background:#00f0ff22}
+</style>
+</head>
+<body>
+  <!-- A) Barra superior -->
+  <div id="barraSup">
+    <a href="../index.html">← Menú</a>
+    <div id="stats">Puntos: <b id="puntos">0</b> · 🏆 <span id="record">0</span></div>
+  </div>
+
+  <!-- B) Canvas central -->
+  <div id="zonaCanvas"><canvas id="canvas"></canvas></div>
+
+  <!-- C) Controles táctiles (una fila) -->
+  <div id="barraInf">
+    <button id="btnIzq" aria-label="Izquierda">◀</button>
+    <button id="btnAbajo" aria-label="Abajo">▼</button>
+    <button id="btnArriba" aria-label="Arriba">▲</button>
+    <button id="btnDer" aria-label="Derecha">▶</button>
+  </div>
+
+<script>
+'use strict';
+const claveRecord = 'record_snake'; // DEBE coincidir con el registro JUEGOS de www/index.html
+
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+const puntosEl = document.getElementById('puntos');
+const recordEl = document.getElementById('record');
+
+// ---------- Escalado dinámico (fitCanvas) ----------
+function fitCanvas(){
+  const sup = document.getElementById('barraSup').getBoundingClientRect().height;
+  const inf = document.getElementById('barraInf').getBoundingClientRect().height;
+  const cs = getComputedStyle(document.body);
+  const padTop = parseFloat(cs.paddingTop), padBot = parseFloat(cs.paddingBottom);
+  const margen = 16; // margen de seguridad
+  const w = document.body.clientWidth - 20;
+  const h = window.innerHeight - padTop - padBot - sup - inf - margen * 2;
+  canvas.width = Math.max(1, Math.floor(w));
+  canvas.height = Math.max(1, Math.floor(h));
+  dibujar();
+}
+window.addEventListener('resize', fitCanvas);
+window.addEventListener('orientationchange', fitCanvas);
+
+// ---------- Audio (Web Audio API, sin archivos externos) ----------
+let audioCtx = null;
+function pitido(freq = 440, dur = 0.08, tipo = 'square'){
+  try{
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+    osc.type = tipo; osc.frequency.value = freq;
+    gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+    osc.connect(gain).connect(audioCtx.destination);
+    osc.start(); osc.stop(audioCtx.currentTime + dur);
+  }catch(e){ /* audio no disponible */ }
+}
+
+// ---------- Récord ----------
+recordEl.textContent = Number(localStorage.getItem(claveRecord)) || 0;
+function guardarRecord(p){
+  const ant = Number(localStorage.getItem(claveRecord)) || 0;
+  if (p > ant){
+    localStorage.setItem(claveRecord, String(Math.floor(p)));
+    recordEl.textContent = Math.floor(p);
+  }
+}
+
+// ---------- Estado del juego ----------
+const COLS = 17, FILAS = 22;
+let serpiente, dir, dirSiguiente, comida, puntos, vivo, intervalo;
+intervalo = 0.16; // segundos entre pasos
+let acumulador = 0, ultimoTiempo = 0;
+
+function reiniciar(){
+  const cx = Math.floor(COLS/2), cy = Math.floor(FILAS/2);
+  serpiente = [{x:cx,y:cy+1},{x:cx,y:cy},{x:cx,y:cy-1}];
+  dir = {x:0,y:-1};
+  dirSiguiente = dir;
+  puntos = 0;
+  vivo = true;
+  acumulador = 0;
+  colocarComida();
+  puntosEl.textContent = '0';
+}
+
+function colocarComida(){
+  do{
+    comida = {x: Math.floor(Math.random()*COLS), y: Math.floor(Math.random()*FILAS)};
+  } while (serpiente.some(s => s.x === comida.x && s.y === comida.y));
+}
+
+function cambiarDir(nx, ny){
+  // No se puede girar 180° sobre la propia dirección
+  if (dir.x === -nx && dir.y === -ny) return;
+  dirSiguiente = {x:nx, y:ny};
+}
+
+function paso(){
+  dir = dirSiguiente;
+  const cabeza = {x: serpiente[0].x + dir.x, y: serpiente[0].y + dir.y};
+  // Colisión con paredes o consigo misma
+  if (cabeza.x < 0 || cabeza.x >= COLS || cabeza.y < 0 || cabeza.y >= FILAS ||
+      serpiente.some(s => s.x === cabeza.x && s.y === cabeza.y)){
+    vivo = false;
+    pitido(110, 0.4, 'sawtooth');
+    guardarRecord(puntos);
+    return;
+  }
+  serpiente.unshift(cabeza);
+  if (cabeza.x === comida.x && cabeza.y === comida.y){
+    puntos += 10;
+    puntosEl.textContent = puntos;
+    pitido(880, 0.09, 'square');
+    setTimeout(() => pitido(1320, 0.09, 'square'), 60);
+    colocarComida();
+    if (intervalo > 0.07) intervalo -= 0.004; // acelera progresivamente
+  } else {
+    serpiente.pop();
+  }
+}
+
+// ---------- Dibujo ----------
+function dibujar(){
+  const w = canvas.width, h = canvas.height;
+  ctx.fillStyle = '#0d1226';
+  ctx.fillRect(0,0,w,h);
+
+  // rejilla sutil
+  const celda = Math.min(w / COLS, h / FILAS);
+  const ox = (w - celda*COLS)/2, oy = (h - celda*FILAS)/2;
+  ctx.strokeStyle = '#ffffff08';
+  ctx.lineWidth = 1;
+  for(let i=1;i<COLS;i++){ ctx.beginPath(); ctx.moveTo(ox+i*celda, oy); ctx.lineTo(ox+i*celda, oy+FILAS*celda); ctx.stroke(); }
+  for(let i=1;i<FILAS;i++){ ctx.beginPath(); ctx.moveTo(ox, oy+i*celda); ctx.lineTo(ox+COLS*celda, oy+i*celda); ctx.stroke(); }
+
+  if(!serpiente) return;
+
+  // comida (manzana neón magenta)
+  ctx.fillStyle = '#ff2ea6';
+  ctx.shadowColor = '#ff2ea6';
+  ctx.shadowBlur = 14;
+  ctx.beginPath();
+  ctx.arc(ox+(comida.x+0.5)*celda, oy+(comida.y+0.5)*celda, celda*0.32, 0, Math.PI*2);
+  ctx.fill();
+  ctx.shadowBlur = 0;
+
+  // serpiente
+  serpiente.forEach((s, i) => {
+    const esCabeza = i === 0;
+    ctx.fillStyle = esCabeza ? '#ffe600' : '#00ff9d';
+    ctx.shadowColor = ctx.fillStyle;
+    ctx.shadowBlur = esCabeza ? 12 : 6;
+    const r = celda * 0.18;
+    roundRect(ox + s.x*celda + 1, oy + s.y*celda + 1, celda - 2, celda - 2, r);
+    ctx.fill();
+  });
+  ctx.shadowBlur = 0;
+
+  if(!vivo){
+    ctx.fillStyle = '#05070fcc';
+    ctx.fillRect(0,0,w,h);
+    ctx.fillStyle = '#ff2ea6';
+    ctx.font = 'bold ' + Math.floor(celda*1.2) + 'px system-ui';
+    ctx.textAlign = 'center';
+    ctx.fillText('¡GAME OVER!', w/2, h/2 - celda);
+    ctx.fillStyle = '#e8ecff';
+    ctx.font = Math.floor(celda*0.7) + 'px system-ui';
+    ctx.fillText('Toca la pantalla o cualquier flecha para reiniciar', w/2, h/2 + celda*0.4);
+  }
+}
+
+function roundRect(x, y, w, h, r){
+  ctx.beginPath();
+  ctx.moveTo(x+r, y);
+  ctx.arcTo(x+w, y, x+w, y+h, r);
+  ctx.arcTo(x+w, y+h, x, y+h, r);
+  ctx.arcTo(x, y+h, x, y, r);
+  ctx.arcTo(x, y, x+w, y, r);
+  ctx.closePath();
+}
+
+// ---------- Bucle ----------
+function bucle(tiempo){
+  requestAnimationFrame(bucle);
+  if(!ultimoTiempo) ultimoTiempo = tiempo;
+  const dt = Math.min((tiempo - ultimoTiempo)/1000, 0.1);
+  ultimoTiempo = tiempo;
+  if(vivo){
+    acumulador += dt;
+    while(acumulador >= intervalo){
+      acumulador -= intervalo;
+      paso();
+      if(!vivo) break;
+    }
+  }
+  dibujar();
+}
+
+// ---------- Controles táctiles (pointerdown) ----------
+function vincular(id, fn){
+  const el = document.getElementById(id);
+  el.addEventListener('pointerdown', e => { e.preventDefault(); fn(); });
+}
+vincular('btnIzq',  () => { if(!vivo) reiniciar(); else cambiarDir(-1, 0); });
+vincular('btnDer',  () => { if(!vivo) reiniciar(); else cambiarDir(1, 0); });
+vincular('btnArriba',() => { if(!vivo) reiniciar(); else cambiarDir(0, -1); });
+vincular('btnAbajo',() => { if(!vivo) reiniciar(); else cambiarDir(0, 1); });
+
+// Gestos de deslizamiento sobre el canvas
+let toqueInicio = null;
+canvas.addEventListener('pointerdown', e => {
+  toqueInicio = {x: e.clientX, y: e.clientY};
+  if(!vivo) reiniciar();
+});
+canvas.addEventListener('pointerup', e => {
+  if(!toqueInicio) return;
+  const dx = e.clientX - toqueInicio.x, dy = e.clientY - toqueInicio.y;
+  toqueInicio = null;
+  if(Math.abs(dx) < 20 && Math.abs(dy) < 20) return; // toque, no swipe
+  if(Math.abs(dx) > Math.abs(dy)) cambiarDir(dx > 0 ? 1 : -1, 0);
+  else cambiarDir(0, dy > 0 ? 1 : -1);
+});
+canvas.addEventListener('pointercancel', () => { toqueInicio = null; });
+
+// Teclado (para probar en escritorio)
+window.addEventListener('keydown', e => {
+  const map = {ArrowLeft:[-1,0], ArrowRight:[1,0], ArrowUp:[0,-1], ArrowDown:[0,1],
+               a:[-1,0], d:[1,0], w:[0,-1], s:[0,1]};
+  const v = map[e.key];
+  if(v){ e.preventDefault(); if(!vivo) reiniciar(); else cambiarDir(v[0], v[1]); }
+});
+
+// ---------- Arranque ----------
+fitCanvas();
+reiniciar();
+requestAnimationFrame(bucle);
+</script>
+</body>
+</html>

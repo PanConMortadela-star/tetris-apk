@@ -1,0 +1,42 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportHeight="108"
+    android:viewportWidth="108">
+    <!-- Halo neón exterior del mando (capa de brillo) -->
+    <path
+        android:strokeColor="#5900F0FF"
+        android:strokeWidth="5"
+        android:pathData="M38,39 H70 Q82,39 82,51 V59 Q82,71 70,71 H38 Q26,71 26,59 V51 Q26,39 38,39 Z" />
+    <!-- Cuerpo del mando: oscuro con borde neón cian -->
+    <path
+        android:fillColor="#FF0D1226"
+        android:strokeColor="#FF00F0FF"
+        android:strokeWidth="2"
+        android:pathData="M38,39 H70 Q82,39 82,51 V59 Q82,71 70,71 H38 Q26,71 26,59 V51 Q26,39 38,39 Z" />
+    <!-- Cruz direccional neón magenta -->
+    <path
+        android:fillColor="#FFFF2EA6"
+        android:pathData="M36,45 h6 v7 h7 v6 h-7 v7 h-6 v-7 h-7 v-6 h7 z" />
+    <!-- Botón A neón amarillo -->
+    <path
+        android:fillColor="#FFFFE600"
+        android:pathData="M62,50 a4,4 0 1,0 8,0 a4,4 0 1,0 -8,0 Z" />
+    <!-- Botón B neón verde -->
+    <path
+        android:fillColor="#FF00FF9D"
+        android:pathData="M67.5,58 a4,4 0 1,0 8,0 a4,4 0 1,0 -8,0 Z" />
+    <!-- Línea de energía neón -->
+    <path
+        android:strokeColor="#E500F0FF"
+        android:strokeWidth="1.8"
+        android:strokeLineCap="round"
+        android:pathData="M34,76 H74" />
+    <path
+        android:fillColor="#FFFF2EA6"
+        android:pathData="M31,76 a2,2 0 1,0 4,0 a2,2 0 1,0 -4,0 Z" />
+    <path
+        android:fillColor="#FFFFE600"
+        android:pathData="M73,76 a2,2 0 1,0 4,0 a2,2 0 1,0 -4,0 Z" />
+</vector>

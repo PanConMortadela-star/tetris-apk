@@ -1,0 +1,275 @@
+﻿<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#05070f">
+<title>Mini Arcade Launcher</title>
+<style>
+  :root{
+    --bg:#05070f;
+    --panel:#0d1226;
+    --neon-cyan:#00f0ff;
+    --neon-magenta:#ff2ea6;
+    --neon-yellow:#ffe600;
+    --neon-green:#00ff9d;
+    --text:#e8ecff;
+    --text-dim:#8a93b8;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{
+    min-height:100dvh;
+    overflow-y:auto;
+    padding-top:max(env(safe-area-inset-top), 24px);
+    padding-bottom:max(env(safe-area-inset-bottom), 20px);
+    padding-left:16px;
+    padding-right:16px;
+    background:
+      radial-gradient(1200px 500px at 50% -10%, #14204a55, transparent 60%),
+      var(--bg);
+    color:var(--text);
+    font-family:'Segoe UI', system-ui, -apple-system, sans-serif;
+    user-select:none;
+  }
+
+  /* ===== Cabecera estilo consola ===== */
+  header{ text-align:center; margin-bottom:18px; }
+  .logo{
+    display:inline-flex; align-items:center; gap:10px;
+    font-size:1.5rem; font-weight:800; letter-spacing:3px;
+    text-transform:uppercase;
+    color:var(--neon-cyan);
+    text-shadow:0 0 8px #00f0ff88, 0 0 24px #00f0ff44;
+  }
+  .logo img{ width:40px; height:40px; filter:drop-shadow(0 0 6px #00f0ff66); }
+  .subtitulo{
+    margin-top:4px; font-size:.72rem; letter-spacing:4px;
+    text-transform:uppercase; color:var(--text-dim);
+  }
+  .linea-neon{
+    height:2px; margin:14px auto 0; width:70%; border-radius:2px;
+    background:linear-gradient(90deg, transparent, var(--neon-cyan), var(--neon-magenta), transparent);
+    box-shadow:0 0 10px #00f0ff66;
+  }
+
+  /* ===== Buscador y filtro ===== */
+  .filtros{ display:flex; flex-direction:column; gap:10px; margin-bottom:16px; }
+  #buscador{
+    width:100%; padding:12px 16px; border-radius:14px;
+    border:1px solid #00f0ff55; background:var(--panel);
+    color:var(--text); font-size:1rem; outline:none;
+    box-shadow:inset 0 0 12px #00f0ff11;
+  }
+  #buscador::placeholder{ color:var(--text-dim); }
+  #buscador:focus{ border-color:var(--neon-cyan); box-shadow:0 0 10px #00f0ff44; }
+  #filtroGenero{
+    display:flex; gap:8px; overflow-x:auto; padding-bottom:4px;
+    scrollbar-width:none;
+  }
+  #filtroGenero::-webkit-scrollbar{ display:none; }
+  .chip{
+    flex:0 0 auto; padding:7px 14px; border-radius:999px;
+    border:1px solid #ffffff22; background:var(--panel);
+    color:var(--text-dim); font-size:.8rem; letter-spacing:1px;
+    cursor:pointer; transition:all .15s;
+  }
+  .chip.activa{
+    color:#05070f; background:var(--neon-cyan);
+    border-color:var(--neon-cyan);
+    box-shadow:0 0 12px #00f0ff88; font-weight:700;
+  }
+
+  /* ===== Cuadrícula de tarjetas ===== */
+  #cuadricula{
+    display:grid;
+    grid-template-columns:repeat(auto-fill, minmax(150px, 1fr));
+    gap:14px;
+  }
+  .tarjeta{
+    display:flex; flex-direction:column; align-items:center; gap:8px;
+    padding:16px 12px; border-radius:18px; text-decoration:none;
+    background:linear-gradient(160deg, var(--panel), #090d1d);
+    border:1px solid color-mix(in srgb, var(--color-juego, var(--neon-cyan)) 55%, transparent);
+    box-shadow:0 0 14px color-mix(in srgb, var(--color-juego, var(--neon-cyan)) 22%, transparent),
+               inset 0 0 18px #00000066;
+    transition:transform .12s, box-shadow .12s;
+  }
+  .tarjeta:active{ transform:scale(.96); }
+  .tarjeta .icono{
+    width:64px; height:64px; border-radius:16px;
+    display:flex; align-items:center; justify-content:center;
+    font-size:2.2rem; line-height:1;
+    background:radial-gradient(circle at 35% 30%, #ffffff18, transparent 70%), #0a0f22;
+    border:1px solid color-mix(in srgb, var(--color-juego, var(--neon-cyan)) 45%, transparent);
+    text-shadow:0 0 12px var(--color-juego, var(--neon-cyan));
+  }
+  .tarjeta .icono img{ width:100%; height:100%; object-fit:contain; border-radius:16px; }
+  .tarjeta h2{
+    font-size:.95rem; font-weight:700; text-align:center; letter-spacing:.5px;
+    color:var(--color-juego, var(--text));
+    text-shadow:0 0 8px color-mix(in srgb, var(--color-juego, var(--neon-cyan)) 60%, transparent);
+  }
+  .tarjeta .genero{
+    font-size:.65rem; letter-spacing:2px; text-transform:uppercase;
+    color:var(--text-dim);
+  }
+  .tarjeta .descripcion{
+    font-size:.75rem; color:var(--text-dim); text-align:center;
+    line-height:1.35; min-height:2.6em;
+  }
+  .tarjeta .record{
+    margin-top:auto; padding:4px 12px; border-radius:999px;
+    font-size:.72rem; font-weight:700; letter-spacing:1px;
+    color:var(--neon-yellow);
+    border:1px solid #ffe60055; background:#ffe6000d;
+    text-shadow:0 0 8px #ffe60066;
+  }
+
+  /* ===== Estado vacío ===== */
+  #estadoVacio{
+    display:flex; flex-direction:column; align-items:center; gap:12px;
+    padding:56px 20px; text-align:center;
+    border:1px dashed #00f0ff33; border-radius:20px;
+    background:#0d122644;
+  }
+  #estadoVacio .emoji{ font-size:3rem; filter:grayscale(.2); }
+  #estadoVacio strong{ color:var(--neon-cyan); letter-spacing:1px; }
+  #estadoVacio span{ color:var(--text-dim); font-size:.85rem; max-width:280px; line-height:1.5; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo"><img src="icon.svg" alt="">Mini Arcade</div>
+  <div class="subtitulo">Launcher · Consola portátil</div>
+  <div class="linea-neon"></div>
+</header>
+
+<div class="filtros">
+  <input id="buscador" type="search" placeholder="Buscar juego…" autocomplete="off">
+  <div id="filtroGenero"></div>
+</div>
+
+<main>
+  <div id="cuadricula"></div>
+  <div id="estadoVacio" hidden>
+    <div class="emoji">🕹️</div>
+    <strong>Listo para agregar juegos</strong>
+    <span>Cuando creamos el primer juego aparecerá aquí. Cada juego vive en <b>www/juegos/*.html</b> y se registra en el arreglo <b>JUEGOS</b>.</span>
+  </div>
+</main>
+
+<script>
+/* =====================================================================
+   REGISTRO CENTRAL DE JUEGOS
+   ---------------------------------------------------------------------
+   Añade aquí cada juego nuevo. Formato obligatorio (ver AGENTS.md):
+   {
+     id: 'snake',                          // único, sin espacios
+     titulo: 'Snake Neón',
+     genero: 'Arcade',
+     descripcion: 'Come, crece y no choques.',
+     archivo: 'juegos/snake.html',         // relativo a www/
+     claveRecord: 'record_snake',          // clave EXACTA de localStorage
+     icono: '🐍',                          // emoji o URL de imagen
+     color: '#00ff9d'                      // color neón de la tarjeta
+   }
+   ===================================================================== */
+const JUEGOS = [
+  {
+    id: 'snake',
+    titulo: 'Snake Neón',
+    genero: 'Arcade',
+    descripcion: 'Come, crece y no choques.',
+    archivo: 'juegos/snake.html',
+    claveRecord: 'record_snake',
+    icono: '🐍',
+    color: '#00ff9d'
+  }
+];
+
+const buscador = document.getElementById('buscador');
+const filtroGenero = document.getElementById('filtroGenero');
+const cuadricula = document.getElementById('cuadricula');
+const estadoVacio = document.getElementById('estadoVacio');
+
+let generoActivo = 'Todos';
+
+function construirFiltros(){
+  const generos = ['Todos', ...new Set(JUEGOS.map(j => j.genero))];
+  filtroGenero.innerHTML = '';
+  for(const g of generos){
+    const chip = document.createElement('button');
+    chip.className = 'chip' + (g === generoActivo ? ' activa' : '');
+    chip.textContent = g;
+    chip.addEventListener('click', () => { generoActivo = g; construirFiltros(); pintar(); });
+    filtroGenero.appendChild(chip);
+  }
+}
+
+function leerRecord(claveRecord){
+  const valor = localStorage.getItem(claveRecord);
+  const n = Number(valor);
+  return (valor !== null && !Number.isNaN(n)) ? n : null;
+}
+
+function construirTarjeta(juego){
+  const a = document.createElement('a');
+  a.className = 'tarjeta';
+  a.href = juego.archivo;
+  a.style.setProperty('--color-juego', juego.color || 'var(--neon-cyan)');
+
+  const icono = document.createElement('div');
+  icono.className = 'icono';
+  if(/^https?:\/\//.test(juego.icono) || /\.(png|svg|jpe?g|webp)$/i.test(juego.icono)){
+    const img = document.createElement('img');
+    img.src = juego.icono; img.alt = '';
+    icono.appendChild(img);
+  }else{
+    icono.textContent = juego.icono || '🎮';
+  }
+
+  const h2 = document.createElement('h2');
+  h2.textContent = juego.titulo;
+
+  const genero = document.createElement('div');
+  genero.className = 'genero';
+  genero.textContent = juego.genero;
+
+  const desc = document.createElement('p');
+  desc.className = 'descripcion';
+  desc.textContent = juego.descripcion;
+
+  const record = document.createElement('div');
+  record.className = 'record';
+  const r = leerRecord(juego.claveRecord);
+  record.textContent = r === null ? 'Récord: —' : 'Récord: ' + r;
+
+  a.append(icono, h2, genero, desc, record);
+  return a;
+}
+
+function pintar(){
+  const q = buscador.value.trim().toLowerCase();
+  const visibles = JUEGOS.filter(j =>
+    (generoActivo === 'Todos' || j.genero === generoActivo) &&
+    (q === '' || j.titulo.toLowerCase().includes(q) || j.descripcion.toLowerCase().includes(q))
+  );
+  cuadricula.innerHTML = '';
+  for(const j of visibles) cuadricula.appendChild(construirTarjeta(j));
+  estadoVacio.hidden = visibles.length > 0;
+  if(JUEGOS.length === 0) estadoVacio.hidden = false;
+}
+
+buscador.addEventListener('input', pintar);
+
+/* pageshow se dispara también al volver desde un juego (bfcache):
+   así los récords guardados se refrescan automáticamente. */
+window.addEventListener('pageshow', () => { construirFiltros(); pintar(); });
+
+construirFiltros();
+pintar();
+</script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+{
+    "appId":  "com.yo.arcadelauncher",
+    "appName":  "Launcher",
+    "webDir":  "www",
+    "server":  {
+                   "androidScheme":  "http"
+               }
+}
